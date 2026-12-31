@@ -6,21 +6,22 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <OutputType>Library</OutputType>
-        <Version>1.0.0</Version>
+        <!-- 2.0.0: SPT 5.0 port (SPT 5.0.1) -->
+        <Version>2.0.0</Version>
         <OutputPath>bin\$(Configuration)\$(ProjectName)\$(AssemblyName)\</OutputPath>
         <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     </PropertyGroup>
 
     <!--
-        The mod is compiled against the assemblies of an installed SPT server (4.1.x), it does not ship them.
+        The mod is compiled against the assemblies of an installed SPT 5.0.x server, it does not ship them.
         Point the build at your server folder, either with an environment variable or on the command line:
 
-            setx SPT_SERVER_DIR "D:\SPT\SPT_Runtime"
-            dotnet build -c Release -p:SptServerDir="D:\SPT\SPT_Runtime"
+            setx SPT_SERVER_DIR "E:\TKF\SPT_Runtime"
+            dotnet build -c Release -p:SptServerDir="E:\TKF\SPT_Runtime"
     -->
     <PropertyGroup>
         <SptServerDir Condition="'$(SptServerDir)' == '' and '$(SPT_SERVER_DIR)' != ''">$(SPT_SERVER_DIR)</SptServerDir>
-        <SptServerDir Condition="'$(SptServerDir)' == ''">$(MSBuildThisFileDirectory)..\SPT_Runtime</SptServerDir>
+        <SptServerDir Condition="'$(SptServerDir)' == ''">E:\TKF\SPT_Runtime</SptServerDir>
         <SPTPath>$(SptServerDir)</SPTPath>
     </PropertyGroup>
 
@@ -104,6 +105,26 @@
         <Copy SourceFiles="@(ConfigFolder)" DestinationFiles="@(ConfigFolder->'$(StagingDir)\config\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" ContinueOnError="false" />
 
         <Message Importance="high" Text="Staging complete." />
+    </Target>
+
+    <!-- Also drop a copy into the installed server's user/mods folder on release builds. -->
+    <Target Name="ReleaseDeploy" AfterTargets="StagingForge" Condition="'$(Configuration)' == 'Release' and '$(SkipModCopy)' != 'true'">
+        <PropertyGroup>
+            <ReleaseStaging>$(SptServerDir)\user\mods\$(ProjectName)</ReleaseStaging>
+        </PropertyGroup>
+
+        <MakeDir Directories="$(ReleaseStaging)" />
+
+        <ItemGroup>
+            <ReleaseDlls Include="$(OutputPath)*.dll" />
+            <ReleaseConfig Include="$(OutputPath)config\**\*.*" />
+        </ItemGroup>
+
+        <Message Importance="high" Text="Deploying release build to $(ReleaseStaging)" />
+
+        <Copy SourceFiles="@(ReleaseDlls)" DestinationFolder="$(ReleaseStaging)" SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(ReleaseConfig)" DestinationFiles="@(ReleaseConfig->'$(ReleaseStaging)\config\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <Copy SourceFiles="$(MSBuildThisFileDirectory)README.md" DestinationFolder="$(ReleaseStaging)" SkipUnchangedFiles="true" Condition="Exists('$(MSBuildThisFileDirectory)README.md')" />
     </Target>
 
 </Project>

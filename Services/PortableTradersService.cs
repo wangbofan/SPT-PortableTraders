@@ -212,7 +212,8 @@ public class PortableTradersService
                 Disabled = false,
                 Unlocked = true,
                 LoyaltyLevel = 1,
-                SalesSum = 0d,
+                // SPT 5.0 widened SalesSum / NextResupply to long?
+                SalesSum = 0,
                 Standing = 0d,
                 NextResupply = nextResupply ?? 0,
             };
